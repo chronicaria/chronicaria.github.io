@@ -500,18 +500,25 @@
      ROY = EWA/2.1 + VORP + PTS/2; MIP = change in (PTS + REB + AST). Season totals are scaled to an 82-game pace. */
   function awardsView() {
     const q = qualified().map(([pid, s]) => [pid, s, P.get(pid)]).filter((x) => x[2].adv), wp = (s) => rec[s.tid].w / gpT(s.tid), sc = (s) => 82 / gpT(s.tid);
-    const lad = (title, note, xs, sub) => card(title, xs.slice(0, 5).map(([pid, s, p], i) => lrow(pid, s, '', i, `${team(s.tid).abbrev} ${recStr(s.tid)} · ${sub(s, p)}`)).join('') || '<p class="note">Nobody qualifies yet.</p>', `<span>${note}</span>`);
     const by = (f) => [...q].map((x) => [...x, f(x)]).sort((a, b) => b[3] - a[3]);
     const pra = (s) => `${f1(per(s, 'pts'))} pts, ${f1(per(s, 'reb'))} reb, ${f1(per(s, 'ast'))} ast`, dfn = (s) => `${f1(per(s, 'stl'))} stl, ${f1(per(s, 'blk'))} blk, ${f1(per(s, 'reb'))} reb`;
     const mvp = by(([, s, p]) => wp(s) + p.adv[4] * sc(s) / 22 + p.adv[5] * sc(s) / 32 + (p.adv[1] / Math.max(1, rec[s.tid].w)) / 10);
     const dpoy = by(([, s, p]) => wp(s) + p.adv[2] * sc(s) / 3.1 + per(s, 'blk') / 4.1 + per(s, 'stl') / 1.8);
     const roy = by(([, s, p]) => p.adv[4] * sc(s) / 2.1 + p.adv[5] * sc(s) + per(s, 'pts') / 2).filter((x) => x[2].rk);
-    const squad = (title, xs, sub) => card(title, xs.length ? `<div class="dts squad">${xs.map(([pid, s, p]) => `<a class="dt" href="#player-${pid}">${face(pid, 56)}<b>${esc(p.name)}</b><span>${team(s.tid).abbrev} · ${p.pos}</span><small>${sub(s)}</small></a>`).join('')}</div>` : '<p class="note">Nobody qualifies yet.</p>', '<span>If the season ended today</span>');
+    const blank = (i) => `<div class="row aw-r empty"><span class="n">${i + 1}</span><span class="face" style="width:32px;height:32px"></span><span class="who"><b>Open</b><span>No qualifier yet</span></span></div>`;
+    // ladder: the leader gets a hero block on his team's colour and logo, then 2-5 as rows; always five places so the three cards line up
+    const lad = (title, note, xs, sub) => { const [l] = xs, t = l && team(l[1].tid);
+      const hero = l ? `<a class="aw-hero" href="#player-${l[0]}" style="--c:${t.accent};--wm:url(${t.logo})">${face(l[0], 76)}<div><small>Leader</small><b>${esc(l[2].name)}</b><span>${logo(l[1].tid, 16)} ${esc(t.region)} · ${recStr(l[1].tid)}</span><em>${sub(l[1], l[2])}</em></div></a>` : `<div class="aw-hero"><div><small>Leader</small><b>Nobody qualifies yet</b></div></div>`;
+      const rest = [1, 2, 3, 4].map((i) => xs[i] ? `<a class="row aw-r" href="#player-${xs[i][0]}"><span class="n">${i + 1}</span>${face(xs[i][0])}<span class="who"><b>${esc(xs[i][2].name)}</b><span>${team(xs[i][1].tid).abbrev} ${recStr(xs[i][1].tid)} · ${sub(xs[i][1], xs[i][2])}</span></span></a>` : blank(i)).join('');
+      return card(title, hero + rest, `<span>${note}</span>`, 'aw-lad'); };
+    // one team = one row of five slots; short teams keep empty slots
+    const slot = (x, sub) => x ? `<a class="aw-s" href="#player-${x[0]}" style="--c:${team(x[1].tid).accent}">${face(x[0], 44)}<span><b>${esc(x[2].name)}</b><i>${logo(x[1].tid, 14)}${team(x[1].tid).abbrev} · ${x[2].pos}</i><small>${sub(x[1])}</small></span></a>` : '<div class="aw-s empty"><span><b>Open</b><small>No qualifier yet</small></span></div>';
+    const squads = (title, rows, note) => card(title, rows.map(([lab, xs, sub]) => `<div class="aw-team"><div class="aw-lab">${lab}</div>${[0, 1, 2, 3, 4].map((i) => slot(xs[i], sub)).join('')}</div>`).join(''), `<span>${note}</span>`);
     return `<div class="stack"><div class="grid g-3">
       ${lad('MVP', 'Most valuable player', mvp, pra)}${lad('DPOY', 'Defensive player of the year', dpoy, dfn)}${lad('ROY', 'Rookie of the year', roy, pra)}</div>
-      ${squad('All-League First Team', mvp.slice(0, 5), pra)}${squad('All-League Second Team', mvp.slice(5, 10), pra)}${squad('All-League Third Team', mvp.slice(10, 15), pra)}
-      <div class="grid g-2">${squad('All-Defensive Team', dpoy.slice(0, 5), dfn)}${squad('All-Rookie Team', roy.slice(0, 5), pra)}</div>
-      <p class="note" style="padding:0">Awards and teams follow formulas fitted to decades of real award voting. MVP and All-League: team record plus value added. DPOY and All-Defensive: team record, defensive win shares, blocks and steals. ROY and All-Rookie: value added plus scoring.</p></div>`;
+      ${squads('All-League teams', [['First', mvp.slice(0, 5), pra], ['Second', mvp.slice(5, 10), pra], ['Third', mvp.slice(10, 15), pra]], 'If the season ended today')}
+      ${squads('All-Defensive and All-Rookie teams', [['Defense', dpoy.slice(0, 5), dfn], ['Rookie', roy.slice(0, 5), pra]], 'If the season ended today')}
+      <p class="note" style="padding:0">Awards and teams follow fixed formulas. MVP and All-League: team record plus value added. DPOY and All-Defensive: team record, defensive win shares, blocks and steals. ROY and All-Rookie: value added plus scoring.</p></div>`;
   }
   const PS = { key: 'pts', dir: -1, q: '', pos: '', view: 'leaders' };
   const ptabs = (cur) => `<div class="tools au-tools"><div class="seg" role="group" aria-label="View">${[['leaders', 'Leaders'], ['awards', 'Awards'], ['stats', 'All players'], ['fa', 'Free agents'], ['auction', 'Auction']].map(([k, lab]) => `<a href="#players-${k}" aria-current="${cur === k}">${lab}</a>`).join('')}</div></div>`;

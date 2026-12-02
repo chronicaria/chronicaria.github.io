@@ -580,3 +580,14 @@ a.aw-s:hover { background: var(--raise); }
 @media (max-width: 720px) { .r-pbp { grid-template-columns: 54px 18px minmax(0, 1fr); } .r-pbp .v { grid-column: 3; } }
 
 .pbplog { max-height: 560px; overflow-y: auto; }
+
+/* 12-02 polish: leader heroes on Leaders, bigger score rows, labelled playoff line */
+.ld-hero { min-height: 88px; padding: 12px 14px; gap: 12px; }
+.ld-hero b { font-size: 15.5px; } .ld-hero > div { flex: 1; }
+.ld-hero strong { position: relative; font: 800 26px var(--m); color: var(--gold); letter-spacing: -.02em; }
+.ls2 td.tm b { font-size: 17px; } .ls2 td.tt { font-size: 26px; } .ls2 td.tm small { font-size: 12.5px; }
+.ls2 tbody td { padding-block: 7px; }
+.ls2 tr.lost .logo { opacity: .5; } .ls2 tr.lost td:not(.tm):not(.tt) { color: var(--faint); }
+tr.cut.po td { border-bottom: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); }
+tr.cut.po td:first-child { position: relative; }
+tr.cut.po td:first-child::after { content: "Playoff line"; position: absolute; left: 10px; bottom: -7px; padding: 0 6px; font: 500 9.5px/13px var(--f); color: var(--gold); background: var(--surface); }
